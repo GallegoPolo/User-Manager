@@ -8,3 +8,7 @@ export interface User {
 export interface RenameUserData {
   name: string;
 }
+
+export interface Me extends User {
+  avatarVersion: string | null;
+}

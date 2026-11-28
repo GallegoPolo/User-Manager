@@ -63,14 +63,13 @@ export function fieldErrorsOf(error: unknown, knownFields: string[]): Record<str
   return result;
 }
 
-async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+async function send(url: string, options: RequestInit = {}): Promise<Response> {
   const { headers, ...rest } = options;
 
   const response = await fetch(url, {
     ...rest,
     credentials: "same-origin",
     headers: {
-      "Content-Type": "application/json",
       "X-CSRF": "1",
       ...headers,
     },
@@ -80,9 +79,19 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     throw new ApiError(response.status, url, await readFieldErrors(response));
   }
 
+  return response;
+}
+
+async function bodyOf<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T;
 
   return response.json();
+}
+
+async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const { headers, ...rest } = options;
+
+  return bodyOf<T>(await send(url, { ...rest, headers: { "Content-Type": "application/json", ...headers } }));
 }
 
 export const apiClient = {
@@ -92,4 +101,7 @@ export const apiClient = {
   put: <T>(url: string, body: unknown) =>
     request<T>(url, { method: "PUT", body: JSON.stringify(body) }),
   delete: <T>(url: string) => request<T>(url, { method: "DELETE" }),
+  upload: async <T>(url: string, body: FormData, method: "PUT" | "POST" = "PUT") =>
+    bodyOf<T>(await send(url, { method, body })),
+  getBlob: async (url: string) => (await send(url)).blob(),
 };

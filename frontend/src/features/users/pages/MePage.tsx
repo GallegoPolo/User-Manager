@@ -1,25 +1,76 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
+import { fieldErrorsOf } from "../../../shared/api/apiClient";
+import { ConfirmDialog } from "../../../shared/components/ConfirmDialog";
 import { LoadError } from "../../../shared/components/LoadError";
-import { getMe, renameMe } from "../api/UserService";
+import { StatusNotice, type Notice } from "../../../shared/components/StatusNotice";
+import { deleteMyAvatar, getMe, renameMe, uploadMyAvatar } from "../api/UserService";
+import { Avatar } from "../components/Avatar";
 import { UserFormModal } from "../components/UserFormModal";
+import { useMyAvatar } from "../hooks/useMyAvatar";
+
+const maxAvatarBytes = 2 * 1024 * 1024;
+const acceptedAvatarTypes = "image/png,image/jpeg,image/webp";
 
 export function MePage() {
   const queryClient = useQueryClient();
+  const fileInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
+  const [confirmingRemoval, setConfirmingRemoval] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const { data: me, isLoading, error } = useQuery({
     queryKey: ["me"],
     queryFn: getMe,
   });
+  const avatar = useMyAvatar(me?.avatarVersion ?? null);
 
   const renameMutation = useMutation({
     mutationFn: renameMe,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["me"] });
+      queryClient.invalidateQueries({ queryKey: ["me"], exact: true });
       setEditing(false);
     },
   });
+
+  const uploadMutation = useMutation({
+    mutationFn: uploadMyAvatar,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["me"], exact: true });
+      setNotice({ kind: "ok", text: "Foto atualizada.", takeFocus: true });
+    },
+    onError: (uploadError) => {
+      const errors = fieldErrorsOf(uploadError, ["file"]);
+      setNotice({ kind: "warn", text: errors.file ?? errors.general, takeFocus: true });
+    },
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: deleteMyAvatar,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["me"], exact: true });
+      setConfirmingRemoval(false);
+      setNotice({ kind: "ok", text: "Foto removida.", takeFocus: true });
+    },
+    onError: () => {
+      setConfirmingRemoval(false);
+      setNotice({ kind: "warn", text: "Não foi possível remover a foto. Tente de novo.", takeFocus: true });
+    },
+  });
+
+  function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (file.size > maxAvatarBytes) {
+      setNotice({ kind: "warn", text: "A imagem deve ter no máximo 2 MB.", takeFocus: true });
+      return;
+    }
+
+    setNotice(null);
+    uploadMutation.mutate(file);
+  }
 
   return (
     <main className="page">
@@ -36,14 +87,56 @@ export function MePage() {
       {error && <LoadError error={error} what="sua conta" />}
 
       {me && (
-        <dl className="details">
-          <dt>Nome</dt>
-          <dd>{me.name}</dd>
-          <dt>E-mail</dt>
-          <dd>{me.email}</dd>
-          <dt>Desde</dt>
-          <dd>{new Date(me.createdAt).toLocaleDateString("pt-BR")}</dd>
-        </dl>
+        <>
+          <section className="avatar-panel" aria-label="Foto de perfil">
+            <Avatar name={me.name} image={avatar} />
+            <div className="avatar-actions">
+              <input
+                ref={fileInput}
+                type="file"
+                accept={acceptedAvatarTypes}
+                aria-label="Escolher foto"
+                className="visually-hidden"
+                tabIndex={-1}
+                disabled={uploadMutation.isPending}
+                onChange={choosePhoto}
+              />
+              <button
+                type="button"
+                aria-describedby="avatar-hint"
+                onClick={() => fileInput.current?.click()}
+                disabled={uploadMutation.isPending}
+              >
+                {uploadMutation.isPending ? "Enviando..." : "Trocar foto"}
+              </button>
+              {me.avatarVersion && (
+                <button
+                  type="button"
+                  className="button-danger"
+                  onClick={() => {
+                    setNotice(null);
+                    setConfirmingRemoval(true);
+                  }}
+                  disabled={uploadMutation.isPending}
+                >
+                  Remover foto
+                </button>
+              )}
+              <small id="avatar-hint">PNG, JPEG ou WebP, até 2 MB.</small>
+            </div>
+          </section>
+
+          <StatusNotice notice={notice} />
+
+          <dl className="details">
+            <dt>Nome</dt>
+            <dd>{me.name}</dd>
+            <dt>E-mail</dt>
+            <dd>{me.email}</dd>
+            <dt>Desde</dt>
+            <dd>{new Date(me.createdAt).toLocaleDateString("pt-BR")}</dd>
+          </dl>
+        </>
       )}
 
       {editing && me && (
@@ -53,6 +146,19 @@ export function MePage() {
           onClose={() => setEditing(false)}
           onSubmit={(data) => renameMutation.mutate(data)}
         />
+      )}
+
+      {confirmingRemoval && (
+        <ConfirmDialog
+          title="Remover foto"
+          confirmLabel="Remover"
+          pendingLabel="Removendo..."
+          isPending={removeMutation.isPending}
+          onConfirm={() => removeMutation.mutate()}
+          onCancel={() => setConfirmingRemoval(false)}
+        >
+          <p>Sua foto de perfil será apagada. As iniciais do seu nome aparecem no lugar.</p>
+        </ConfirmDialog>
       )}
     </main>
   );

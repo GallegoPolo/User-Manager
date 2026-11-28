@@ -79,3 +79,67 @@ describe("fieldErrorsOf", () => {
     expect(fieldErrorsOf(null, ["name"])).toEqual({});
   });
 });
+
+function stubFetch(response: Response) {
+  const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => response);
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+describe("apiClient upload and blob", () => {
+  it("put_SendsJsonContentTypeAndCsrf", async () => {
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+
+    await apiClient.put("/api/me", { name: "Ana" });
+
+    const headers = new Headers(fetchMock.mock.calls[0][1]?.headers);
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(headers.get("X-CSRF")).toBe("1");
+  });
+
+  it("upload_SendsFormDataWithCsrfAndWithoutContentType", async () => {
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+    const body = new FormData();
+    body.append("file", new File(["x"], "foto.png", { type: "image/png" }));
+
+    await apiClient.upload("/api/me/avatar", body);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    const headers = new Headers(init?.headers);
+    expect(url).toBe("/api/me/avatar");
+    expect(init?.method).toBe("PUT");
+    expect(init?.body).toBe(body);
+    expect(headers.get("X-CSRF")).toBe("1");
+    expect(headers.has("Content-Type")).toBe(false);
+  });
+
+  it("upload_ServerRejects_ThrowsApiErrorWithFieldErrors", async () => {
+    stubFetch(
+      new Response(JSON.stringify([{ property: "file", message: "Envie uma imagem PNG, JPEG ou WebP." }]), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const upload = apiClient.upload("/api/me/avatar", new FormData());
+
+    await expect(upload).rejects.toEqual(
+      expect.objectContaining({ status: 400, errors: [{ property: "file", message: "Envie uma imagem PNG, JPEG ou WebP." }] }),
+    );
+  });
+
+  it("getBlob_SendsCsrfAndReturnsBody", async () => {
+    const fetchMock = stubFetch(new Response(new Uint8Array([1, 2, 3]), { headers: { "Content-Type": "image/webp" } }));
+
+    const blob = await apiClient.getBlob("/api/me/avatar?v=1");
+
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("X-CSRF")).toBe("1");
+    expect(blob.size).toBe(3);
+  });
+
+  it("getBlob_NotFound_ThrowsApiError", async () => {
+    stubFetch(new Response(null, { status: 404 }));
+
+    await expect(apiClient.getBlob("/api/me/avatar?v=1")).rejects.toBeInstanceOf(ApiError);
+  });
+});

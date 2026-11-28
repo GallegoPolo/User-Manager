@@ -10,7 +10,10 @@ export function StatusNotice({ notice }: { notice: Notice | null }) {
   const noticeRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    if (notice?.takeFocus) noticeRef.current?.focus();
+    if (!notice?.takeFocus) return;
+
+    const focusAfterBrowserRestoresIt = setTimeout(() => noticeRef.current?.focus());
+    return () => clearTimeout(focusAfterBrowserRestoresIt);
   }, [notice]);
 
   if (!notice) return null;
