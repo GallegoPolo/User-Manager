@@ -9,6 +9,7 @@ public sealed class FakeUnitOfWork : IUnitOfWork
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         OnSave?.Invoke();
         SaveCount++;
         return Task.FromResult(1);

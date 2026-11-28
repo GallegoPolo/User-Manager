@@ -22,7 +22,7 @@ namespace UserManager.Application.UseCases.Users.Handlers
             if (user == null)
                 return Result<UserDTO>.NotFound("Id", "Usuário não encontrado.");
 
-            var response = new UserDTO(user.Id, user.Name, user.Email.Value, user.CreatedAt);
+            var response = new UserDTO(user.Id, user.Name, user.Email.Value, user.CreatedAt, user.AvatarId);
 
             return Result<UserDTO>.Success(response);
         }

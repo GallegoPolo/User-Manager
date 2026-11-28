@@ -2,12 +2,13 @@ using Azure.Storage.Blobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using UserManager.Application.Avatars;
+using UserManager.Infrastructure.Images;
 
 namespace UserManager.Infrastructure.Storage;
 
 public static class StorageExtensions
 {
-    public static IServiceCollection AddAvatarStorage(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddAvatars(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("AvatarStorage")
             ?? throw new InvalidOperationException("ConnectionStrings:AvatarStorage is not configured.");
@@ -18,6 +19,7 @@ public static class StorageExtensions
 
         services.AddSingleton(new BlobServiceClient(connectionString, options));
         services.AddSingleton<IAvatarStorage, AzureBlobAvatarStorage>();
+        services.AddSingleton<IAvatarImageProcessor, ImageSharpAvatarImageProcessor>();
         return services;
     }
 }

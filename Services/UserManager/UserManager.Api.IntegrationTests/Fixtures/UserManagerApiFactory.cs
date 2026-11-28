@@ -6,12 +6,14 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
+using UserManager.Application.Avatars;
 using UserManager.Infrastructure.Persistence;
 
 namespace UserManager.Api.IntegrationTests.Fixtures;
@@ -28,6 +30,8 @@ public sealed class UserManagerApiFactory : WebApplicationFactory<Program>, IAsy
         .WithUsername(BrokerUser)
         .WithPassword(BrokerUser)
         .Build();
+
+    public InMemoryAvatarStorage AvatarStorage { get; } = new();
 
     public async Task InitializeAsync()
     {
@@ -87,6 +91,9 @@ public sealed class UserManagerApiFactory : WebApplicationFactory<Program>, IAsy
         builder.UseSetting("Authentication:Audience", Audience);
 
         builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IAvatarStorage>();
+            services.AddSingleton<IAvatarStorage>(AvatarStorage);
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 var configuration = new OpenIdConnectConfiguration { Issuer = Issuer };
@@ -94,6 +101,7 @@ public sealed class UserManagerApiFactory : WebApplicationFactory<Program>, IAsy
 
                 options.Configuration = configuration;
                 options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
-            }));
+            });
+        });
     }
 }

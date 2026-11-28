@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using UserManager.Application.Common;
 using UserManager.Application.UnitTests.Fakes;
 using UserManager.Application.UseCases.Users.Commands;
@@ -91,7 +92,7 @@ public sealed class UserHandlersTests
     public async Task DeleteUser_RemovesTheGivenUser()
     {
         // Act
-        var result = await new DeleteUserHandler(_users, _unitOfWork).Handle(new DeleteUserCommand(_bia.Id), CancellationToken.None);
+        var result = await new DeleteUserHandler(_users, _unitOfWork, new FakeAvatarStorage(), NullLogger<DeleteUserHandler>.Instance).Handle(new DeleteUserCommand(_bia.Id), CancellationToken.None);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -103,7 +104,7 @@ public sealed class UserHandlersTests
     public async Task DeleteUser_WhenMissing_ReturnsNotFoundAndSavesNothing()
     {
         // Act
-        var result = await new DeleteUserHandler(_users, _unitOfWork).Handle(new DeleteUserCommand(Guid.NewGuid()), CancellationToken.None);
+        var result = await new DeleteUserHandler(_users, _unitOfWork, new FakeAvatarStorage(), NullLogger<DeleteUserHandler>.Instance).Handle(new DeleteUserCommand(Guid.NewGuid()), CancellationToken.None);
 
         // Assert
         Assert.Equal(ErrorType.NotFound, result.ErrorType);

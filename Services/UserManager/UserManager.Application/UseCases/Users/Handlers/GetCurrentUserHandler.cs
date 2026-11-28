@@ -24,6 +24,6 @@ public sealed class GetCurrentUserHandler : IRequestHandler<GetCurrentUserQuery,
         if (user is null)
             return Result<UserDTO>.NotFound("Id", "Usuário não encontrado.");
 
-        return Result<UserDTO>.Success(new UserDTO(user.Id, user.Name, user.Email.Value, user.CreatedAt));
+        return Result<UserDTO>.Success(new UserDTO(user.Id, user.Name, user.Email.Value, user.CreatedAt, user.AvatarId));
     }
 }

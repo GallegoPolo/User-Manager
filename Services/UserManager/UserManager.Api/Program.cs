@@ -22,7 +22,7 @@ builder.Services
        .AddInfrastructure()
        .AddPersistence(builder.Configuration);
 builder.Services.AddMessaging(builder.Configuration);
-builder.Services.AddAvatarStorage(builder.Configuration);
+builder.Services.AddAvatars(builder.Configuration);
 builder.Services.AddKeycloakAuthentication(builder.Configuration);
 builder.AddObservability();
 
