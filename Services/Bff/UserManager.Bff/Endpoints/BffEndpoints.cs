@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using UserManager.Bff.Authentication;
 
 namespace UserManager.Bff.Endpoints;
 
@@ -11,7 +12,7 @@ public static class BffEndpoints
     {
         var bff = app.MapGroup("/bff");
 
-        bff.MapGet("/login", Login).AllowAnonymous();
+        bff.MapGet("/login", LoginAsync).AllowAnonymous();
         bff.MapGet("/logout", LogoutAsync).AllowAnonymous();
         bff.MapGet("/user", CurrentUser).RequireAuthorization();
 
@@ -29,8 +30,20 @@ public static class BffEndpoints
         return isLocalPath ? returnUrl! : "/";
     }
 
-    private static IResult Login(string? returnUrl) =>
-        Results.Challenge(new AuthenticationProperties { RedirectUri = SafeReturnUrl(returnUrl) }, [OpenIdConnectDefaults.AuthenticationScheme]);
+    private static async Task LoginAsync(HttpContext context, ILoggerFactory loggers, string? returnUrl)
+    {
+        try
+        {
+            await context.ChallengeAsync(
+                OpenIdConnectDefaults.AuthenticationScheme,
+                new AuthenticationProperties { RedirectUri = SafeReturnUrl(returnUrl) });
+        }
+        catch (Exception failure) when (!context.RequestAborted.IsCancellationRequested && !context.Response.HasStarted)
+        {
+            loggers.CreateLogger(typeof(BffEndpoints)).LogError(failure, "Login nao conseguiu comecar no provedor de identidade");
+            context.Response.Redirect(BffAuthenticationExtensions.UnavailableLoginHome);
+        }
+    }
 
     private static async Task<IResult> LogoutAsync(HttpContext context, string? sid)
     {
