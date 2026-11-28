@@ -17,6 +17,7 @@ public class User : IHasDomainEvents
     public string Name { get; private set; } = string.Empty;
     public Email Email { get; private set; } = null!;
     public DateTime CreatedAt { get; private set; }
+    public Guid? AvatarId { get; private set; }
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();
@@ -61,6 +62,16 @@ public class User : IHasDomainEvents
         _domainEvents.Add(new UserUpdatedDomainEvent(Id, Name, Email.Value));
         return true;
     }
+
+    public void ChangeAvatar(Guid avatarId)
+    {
+        if (avatarId == Guid.Empty)
+            throw new DomainException("AvatarId is required");
+
+        AvatarId = avatarId;
+    }
+
+    public void RemoveAvatar() => AvatarId = null;
 
     public void Delete()
     {
