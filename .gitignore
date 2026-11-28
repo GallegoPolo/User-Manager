@@ -4,3 +4,5 @@ obj/
 *.log
 node_modules/
 *.env
+# Chave de licenca da Six Labors (ImageSharp), nunca versionar
+sixlabors.lic
