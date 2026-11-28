@@ -125,8 +125,18 @@ services:
       - "8025:8025"
       - "1025:1025"
 
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    container_name: user-manager-azurite
+    command: azurite-blob --blobHost 0.0.0.0 --location /data
+    ports:
+      - "127.0.0.1:10000:10000"
+    volumes:
+      - azuritedata:/data
+
 volumes:
   pgdata:
   mongodata:
   lgtmdata:
   keycloakdata:
+  azuritedata:

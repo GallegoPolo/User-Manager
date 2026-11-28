@@ -1,6 +1,7 @@
 using UserManager.Api.Extensions;
 using UserManager.Api.Identity;
 using UserManager.Api.Middleware;
+using UserManager.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +22,7 @@ builder.Services
        .AddInfrastructure()
        .AddPersistence(builder.Configuration);
 builder.Services.AddMessaging(builder.Configuration);
+builder.Services.AddAvatarStorage(builder.Configuration);
 builder.Services.AddKeycloakAuthentication(builder.Configuration);
 builder.AddObservability();
 
