@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ChangeEvent } from "react";
-import { fieldErrorsOf } from "../../../shared/api/apiClient";
+import { ApiError, fieldErrorsOf } from "../../../shared/api/apiClient";
 import { ConfirmDialog } from "../../../shared/components/ConfirmDialog";
 import { LoadError } from "../../../shared/components/LoadError";
 import { StatusNotice, type Notice } from "../../../shared/components/StatusNotice";
@@ -11,6 +11,13 @@ import { useMyAvatar } from "../hooks/useMyAvatar";
 
 const maxAvatarBytes = 2 * 1024 * 1024;
 const acceptedAvatarTypes = "image/png,image/jpeg,image/webp";
+
+function uploadFailureText(error: unknown): string {
+  if (error instanceof ApiError && error.status >= 500) return "Não foi possível enviar a foto. Tente de novo.";
+
+  const errors = fieldErrorsOf(error, ["file"]);
+  return errors.file ?? errors.general;
+}
 
 export function MePage() {
   const queryClient = useQueryClient();
@@ -40,8 +47,7 @@ export function MePage() {
       setNotice({ kind: "ok", text: "Foto atualizada.", takeFocus: true });
     },
     onError: (uploadError) => {
-      const errors = fieldErrorsOf(uploadError, ["file"]);
-      setNotice({ kind: "warn", text: errors.file ?? errors.general, takeFocus: true });
+      setNotice({ kind: "warn", text: uploadFailureText(uploadError), takeFocus: true });
     },
   });
 

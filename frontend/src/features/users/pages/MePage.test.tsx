@@ -37,6 +37,7 @@ beforeEach(() => {
     vi.fn(async (url: string, init?: RequestInit) => {
       if (url === "/api/me/avatar" && init?.method === "PUT") {
         uploads++;
+        if (uploadStatus >= 500) return json(uploadStatus, { errors: [{ property: "General", message: "An unexpected error occurred." }] });
         if (uploadStatus !== 204) return json(uploadStatus, [{ property: "file", message: "Envie uma imagem PNG, JPEG ou WebP." }]);
         me = { ...me, avatarVersion: `v${uploads}` };
         return json(204);
@@ -235,5 +236,17 @@ describe("MePage avatar flow", () => {
 
     expect(button.getAttribute("aria-describedby")).toBeTruthy();
     expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toBe("PNG, JPEG ou WebP, até 2 MB.");
+  });
+});
+
+describe("MePage avatar server failure", () => {
+  it("MePage_UploadServerError_ShowsPortugueseMessage", async () => {
+    uploadStatus = 500;
+    renderPage();
+    await screen.findByText("AS");
+
+    await userEvent.upload(screen.getByLabelText("Escolher foto"), png());
+
+    expect((await screen.findByRole("status")).textContent).toBe("Não foi possível enviar a foto. Tente de novo.");
   });
 });
