@@ -19,7 +19,7 @@ public static class StorageExtensions
 
         services.AddSingleton(new BlobServiceClient(connectionString, options));
         services.AddSingleton<IAvatarStorage, AzureBlobAvatarStorage>();
-        services.AddSingleton<IAvatarImageProcessor, ImageSharpAvatarImageProcessor>();
+        services.AddSingleton<IAvatarImageProcessor, SkiaAvatarImageProcessor>();
         return services;
     }
 }

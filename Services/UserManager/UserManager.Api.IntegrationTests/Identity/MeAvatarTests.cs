@@ -3,9 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 using UserManager.Api.IntegrationTests.Fixtures;
 
 namespace UserManager.Api.IntegrationTests.Identity;
@@ -54,7 +52,8 @@ public sealed class MeAvatarTests
         Assert.True(cache.Private);
         Assert.Equal(TimeSpan.FromDays(365), cache.MaxAge);
         Assert.Contains(cache.Extensions, extension => extension.Name == "immutable");
-        Assert.Equal(WebpFormat.Instance, Image.DetectFormat(await response.Content.ReadAsByteArrayAsync()));
+        using var codec = SKCodec.Create(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
+        Assert.Equal(SKEncodedImageFormat.Webp, codec.EncodedFormat);
     }
 
     [Theory]
@@ -262,9 +261,10 @@ public sealed class MeAvatarTests
 
     private static byte[] Png()
     {
-        using var image = new Image<Rgba32>(40, 40, new Rgba32(10, 120, 200));
-        using var stream = new MemoryStream();
-        image.SaveAsPng(stream);
-        return stream.ToArray();
+        using var bitmap = new SKBitmap(40, 40);
+        bitmap.Erase(new SKColor(10, 120, 200));
+        using var pixmap = bitmap.PeekPixels();
+        using var data = pixmap.Encode(SKEncodedImageFormat.Png, 100);
+        return data!.ToArray();
     }
 }
