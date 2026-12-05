@@ -254,7 +254,7 @@ Visual "Espresso": tokens de cor e fonte em `src/index.css`; fontes DM Serif Dis
 - O `User` nasce no primeiro acesso (**JIT provisioning**), ligado à pessoa pelo `sub` do token (`IdentityProviderId`); duas requisições simultâneas criam um só `User`
 - `/api/me` e `/api/me/contacts`: a pessoa logada vê e altera a própria ficha e a própria agenda; o dono nunca vem da URL
 - `/api/users`: `viewer` e `operator` leem; só `operator` troca o nome de exibição ou exclui. E-mail é do Keycloak (atualizado a cada login)
-- `/api/me/avatar`: foto de perfil, que só a própria pessoa vê. O upload aceita PNG, JPEG ou WebP de até 2 MB e 4096 × 4096 px e **é reprocessado** (ImageSharp): sai um WebP novo de até 512 px, girado conforme o EXIF e sem nenhum metadado (GPS incluído). A imagem fica no Azurite; o Postgres guarda só o `AvatarId`
+- `/api/me/avatar`: foto de perfil, que só a própria pessoa vê. O upload aceita PNG, JPEG ou WebP de até 2 MB e 4096 × 4096 px e **é reprocessado** (SkiaSharp): sai um WebP novo de até 512 px, girado conforme o EXIF e sem nenhum metadado (GPS incluído). A imagem fica no Azurite; o Postgres guarda só o `AvatarId`
 - Clean Architecture (Domain / Application / Infrastructure / Api)
 - Domain Events via MediatR
 - **Outbox pattern** para publicação confiável no RabbitMQ
